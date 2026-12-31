@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>С Новым Годом, Викуля!</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 42%, #0b241d 0%, #051114 58%, #02060a 100%);
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #title {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 14px) + 22px);
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: #e6fff5;
+      font-size: clamp(20px, 5.4vw, 27px);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-shadow: 0 0 14px rgba(80, 235, 175, 0.7), 0 0 28px rgba(255, 215, 100, 0.45);
+      z-index: 10;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #open-btn {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 22px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 46, 38, 0.78);
+      color: #ffefc2;
+      border: 1px solid rgba(255, 218, 120, 0.45);
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(255, 210, 95, 0.25);
+      cursor: pointer;
+      z-index: 12;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    #open-btn:active {
+      transform: translateX(-50%) scale(0.96);
+    }
+    #card-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 12, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #card-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 78vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(13, 38, 32, 0.94) 0%, rgba(7, 19, 24, 0.96) 100%);
+      border: 1px solid rgba(255, 220, 130, 0.38);
+      border-radius: 20px;
+      padding: 24px 20px 20px;
+      color: #f4fbf8;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(80, 220, 165, 0.18);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #card h2 {
+      color: #ffe299;
+      font-size: 19px;
+      margin-bottom: 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+    #card p {
+      font-size: 15px;
+      line-height: 1.58;
+      color: #e6f5ef;
+      white-space: pre-line;
+    }
+    #close-btn {
+      display: block;
+      width: 100%;
+      margin-top: 18px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(130, 240, 195, 0.35);
+      background: rgba(28, 78, 64, 0.55);
+      color: #d8fff0;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="title">С Новым Годом, Викуля! ❄️</div>
+  <canvas id="scene"></canvas>
+
+  <button id="open-btn" type="button">✉️ Прочитать поздравление</button>
+
+  <div id="card-overlay">
+    <div id="card">
+      <h2>Моя любимая Викуля! ✨</h2>
+      <p>Сегодня наступил наш праздник - Новый Год. Мы провели его вместе, пусть не идеально, но главное, что мы вместе. Спасибо тебе за твои подарки и помощь в виде финансов в этом году. Мне также очень нравится твой подарок мне на день рождения! Сделанные тобой поделки из глины, я могу их разглядывать часто. Спасибо за мангу с магичкой и помощь с мат.платой в том году. Ты для меня лучший подарок в жизни. С новым годом, солнышко, надеюсь, что в следующем году все будет только лучше и мы встретимся. Пусть эта ночь укроет тебя теплом, как мягкий снег укрывает город, а каждый огонёк на ёлке напоминает: где-то есть человек, который думает о тебе и очень тебя любит. Расстояние меряется километрами, а ты всё равно всегда рядом — в моих мыслях и в моём сердце.</p>
+      <button id="close-btn" type="button">Смотреть на ёлочку</button>
+    </div>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#051114');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#02060a');
+    }
+
+    const overlay = document.getElementById('card-overlay');
+    document.getElementById('open-btn').addEventListener('click', () => {
+      overlay.classList.add('visible');
+    });
+    document.getElementById('close-btn').addEventListener('click', () => {
+      overlay.classList.remove('visible');
+    });
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.classList.remove('visible');
+    });
+
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    const FULL_TEXT = "Моя любимая Викуля! Сегодня наступил наш праздник - Новый Год. Мы провели его вместе, пусть не идеально, но главное, что мы вместе. Спасибо тебе за твои подарки и помощь в виде финансов в этом году. Мне также очень нравится твой подарок мне на день рождения! Сделанные тобой поделки из глины, я могу их разглядывать часто. Спасибо за мангу с магичкой и помощь с мат.платой в том году. Ты для меня лучший подарок в жизни. С новым годом, солнышко, надеюсь, что в следующем году все будет только лучше и мы встретимся. Пусть эта ночь укроет тебя теплом, как мягкий снег укрывает город, а каждый огонёк на ёлке напоминает: где-то есть человек, который думает о тебе и очень тебя любит. Расстояние меряется километрами, а ты всё равно всегда рядом — в моих мыслях и в моём сердце. ♥ ";
+    const STREAM = FULL_TEXT.replace(/\s+/g, ' ');
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const points = [];
+    const ornamentColors = [
+      [255, 90, 90],
+      [255, 210, 90],
+      [90, 190, 255],
+      [255, 145, 220],
+      [185, 125, 255],
+      [80, 255, 230],
+      [255, 150, 60]
+    ];
+
+    function buildTree() {
+      points.length = 0;
+
+      // Ствол ёлки
+      const trunkRows = 9;
+      const trunkCols = 12;
+      for (let r = 0; r < trunkRows; r++) {
+        const y = -0.86 + (r / (trunkRows - 1)) * 0.18;
+        for (let c = 0; c < trunkCols; c++) {
+          const a = (c / trunkCols) * Math.PI * 2;
+          const rad = 0.085;
+          points.push({
+            x: Math.cos(a) * rad,
+            y: y,
+            z: Math.sin(a) * rad,
+            type: 'trunk',
+            level: 0,
+            phase: Math.random() * Math.PI * 2,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: -0.2 - Math.random() * 0.7,
+            vz: (Math.random() - 0.5) * 1.4
+          });
+        }
+      }
+
+      // Хвоя и гирлянда из текста поздравления
+      const totalPts = 1500;
+      const turns = 11.5;
+      for (let i = 0; i < totalPts; i++) {
+        const t = i / (totalPts - 1);
+        const tierWave = 1 + 0.16 * Math.sin(t * Math.PI * 10);
+        const maxR = (1 - Math.pow(t, 0.92)) * 0.76 * tierWave;
+        const y = -0.68 + t * 1.42;
+
+        const angle = t * turns * Math.PI * 2 + (i % 3) * 0.22;
+        const rJitter = 0.84 + ((i * 37) % 17) / 17 * 0.22;
+        const r = maxR * rJitter;
+
+        const isOrnament = (i % 11 === 0) && t < 0.96;
+        const color = ornamentColors[Math.floor(i / 11) % ornamentColors.length];
+
+        points.push({
+          x: Math.cos(angle) * r,
+          y: y,
+          z: Math.sin(angle) * r,
+          type: isOrnament ? 'ornament' : 'leaf',
+          color: color,
+          level: t,
+          phase: Math.random() * Math.PI * 2,
+          vx: (Math.random() - 0.5) * 1.7,
+          vy: 0.15 + Math.random() * 0.9,
+          vz: (Math.random() - 0.5) * 1.7
+        });
+      }
+
+      // Разноцветная гирлянда по спирали
+      const lightPts = 170;
+      for (let i = 0; i < lightPts; i++) {
+        const t = i / lightPts;
+        const r = (1 - Math.pow(t, 0.92)) * 0.84 + 0.03;
+        const angle = t * 6 * Math.PI * 2;
+        points.push({
+          x: Math.cos(angle) * r,
+          y: -0.66 + t * 1.38,
+          z: Math.sin(angle) * r,
+          type: 'light',
+          color: ornamentColors[i % ornamentColors.length],
+          level: t,
+          phase: i * 0.55,
+          vx: (Math.random() - 0.5) * 1.7,
+          vy: 0.15 + Math.random() * 0.9,
+          vz: (Math.random() - 0.5) * 1.7
+        });
+      }
+
+      // Звезда на макушке
+      const starPts = 1;
+      for (let i = 0; i < starPts; i++) {
+        const frac = i / starPts;
+        const a = frac * Math.PI * 2;
+        const spike = 0.52 + 0.48 * Math.cos(a * 5);
+        const rad = 0;
+        const zOff = ((i % 5) - 2) * 0.012;
+        points.push({
+          x: Math.cos(a) * rad,
+          y: 0.84 + Math.sin(a) * rad,
+          z: zOff,
+          type: 'star',
+          level: 1,
+          phase: Math.random() * Math.PI * 2,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: 0.4 + Math.random() * 1.0,
+          vz: (Math.random() - 0.5) * 1.5
+        });
+      }
+    }
+    buildTree();
+
+    // Падающие снежинки
+    const snowGlyphs = ['❄', '❅', '❆', '•', '*'];
+    const snowflakes = Array.from({ length: 58 }, (_, idx) => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: 10 + Math.random() * 11,
+      speedY: 0.045 + Math.random() * 0.065,
+      swayAmp: 0.015 + Math.random() * 0.025,
+      swayFreq: 0.8 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.28 + Math.random() * 0.55,
+      glyph: snowGlyphs[idx % snowGlyphs.length]
+    }));
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
+    }
+
+    const CYCLE = 18.0;
+    let startTime = performance.now();
+
+    // Новогодний фон: звёзды, луна, салют, лесные силуэты и сугробы
+const stars = Array.from({ length: 90 }, () => ({
+  x: Math.random(), y: Math.random() * 0.7, r: 0.4 + Math.random() * 1.1, p: Math.random() * 6.28
+}));
+const fireColors = ['255,110,110', '255,215,100', '110,200,255', '255,140,220', '150,255,170'];
+
+function drawBackground(t) {
+  stars.forEach(s => {
+    ctx.fillStyle = 'rgba(255,255,240,' + (0.35 + 0.35 * Math.sin(t * 1.7 + s.p)) + ')';
+    ctx.beginPath();
+    ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Месяц
+  const mx = width * 0.14, my = height * 0.17, mr = Math.min(width, height) * 0.055;
+  ctx.save();
+  ctx.shadowColor = '#ffe9a8';
+  ctx.shadowBlur = 28;
+  ctx.fillStyle = '#fff0bd';
+  ctx.beginPath();
+  ctx.arc(mx, my, mr, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(214, 190, 120, 0.45)';
+  [[-0.35, -0.2, 0.22], [0.3, 0.15, 0.3], [-0.1, 0.5, 0.15]].forEach(c => {
+    ctx.beginPath();
+    ctx.arc(mx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Салют
+  for (let k = 0; k < 3; k++) {
+    const time = t / 2.8 + k / 3;
+    const n = Math.floor(time);
+    const f = time - n;
+    const fx = width * (0.15 + ((n * 0.37 + k * 0.31) % 0.7));
+    const fy = height * (0.12 + ((n * 0.23 + k * 0.17) % 0.2));
+    const rad = Math.min(width, height) * 0.2 * (1 - Math.pow(1 - f, 3));
+    const color = fireColors[(n + k * 2) % fireColors.length];
+    ctx.strokeStyle = 'rgba(' + color + ',' + (0.9 * (1 - f)) + ')';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * Math.PI * 2 + n;
+      const d = rad * (0.55 + ((i * 13) % 10) / 20);
+      const dx = Math.cos(a), dy = Math.sin(a), drop = f * f * 30;
+      ctx.beginPath();
+      ctx.moveTo(fx + dx * d * 0.78, fy + dy * d * 0.78 + drop);
+      ctx.lineTo(fx + dx * d, fy + dy * d + drop);
+      ctx.stroke();
+    }
+  }
+
+  // Дальний лес
+  ctx.fillStyle = '#0a2229';
+  const base = height * 0.83;
+  for (let i = 0, x = 0; x < width + 30; i++, x += 26) {
+    const th = 45 + (i * 37) % 55;
+    ctx.beginPath();
+    ctx.moveTo(x - 22, base);
+    ctx.lineTo(x, base - th);
+    ctx.lineTo(x + 22, base);
+    ctx.fill();
+  }
+
+  // Сугробы
+  [['#1c3a4a', 0.81, 0], ['#2c5266', 0.87, 2.4]].forEach(layer => {
+    ctx.fillStyle = layer[0];
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width + 8; x += 8) {
+      ctx.lineTo(x, height * layer[1] + Math.sin(x / width * 7 + layer[2]) * 14);
+    }
+    ctx.lineTo(width + 8, height);
+    ctx.fill();
+  });
+}
+
+function render(now) {
+      const elapsed = ((now - startTime) / 1000) % CYCLE;
+      const totalSec = (now - startTime) / 1000;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width * 0.5;
+      const cy = height * 0.52;
+      const scale = Math.min(width * 0.72, height * 0.36);
+
+      // Мягкое северное сияние за ёлкой
+      const glow = ctx.createRadialGradient(cx, cy - scale * 0.1, scale * 0.05, cx, cy, scale * 1.25);
+      glow.addColorStop(0, 'rgba(35, 195, 135, 0.20)');
+      glow.addColorStop(0.55, 'rgba(15, 85, 75, 0.08)');
+glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+ctx.fillStyle = glow;
+ctx.fillRect(0, 0, width, height);
+drawBackground(totalSec);
+// Задний слой снежинок
+snowflakes.forEach((s, idx) => {
+if (idx % 2 !== 0) return;
+const sy = ((s.y + totalSec * s.speedY) % 1) * height;
+const sx = (s.x + Math.sin(totalSec * s.swayFreq + s.phase) * s.swayAmp) * width;
+ctx.font = Math.round(s.size * 0.85) + 'px sans-serif';
+ctx.fillStyle = 'rgba(210, 242, 255, ' + (s.alpha * 0.65) + ')';
+ctx.fillText(s.glyph, sx, sy);
+});
+// Фазы: 0..4.2с сборка снизу вверх, 4.2..13.5с сияние, 13.5..18с рассыпание в метель
+const buildProg = easeOutCubic(elapsed / 4.2);
+const dissolve = elapsed > 13.5 ? Math.min((elapsed - 13.5) / 4.2, 1) : 0;
+const rotY = elapsed * 0.45;
+const tiltX = -0.14;
+const cosY = Math.cos(rotY);
+const sinY = Math.sin(rotY);
+const cosX = Math.cos(tiltX);
+const sinX = Math.sin(tiltX);
+const projected = [];
+for (let i = 0; i < points.length; i++) {
+const pt = points[i];
+const appear = easeOutCubic((buildProg - pt.level * 0.55) / 0.45);
+if (appear <= 0.01) continue;
+let x = pt.x * (0.3 + 0.7 * appear);
+let y = pt.y * 1.3 - (1 - appear) * 0.25;
+let z = pt.z * (0.3 + 0.7 * appear);
+if (dissolve > 0) {
+const d2 = dissolve * dissolve;
+x += pt.vx * d2 * 1.45 + Math.sin(elapsed * 3.5 + pt.phase) * 0.05 * dissolve;
+y += pt.vy * d2 * 1.25;
+z += pt.vz * d2 * 1.45;
+}
+const rx = x * cosY - z * sinY;
+const rz = x * sinY + z * cosY;
+const ry = y * cosX - rz * sinX;
+const rz2 = y * sinX + rz * cosX;
+const fov = 2.7;
+const persp = fov / (fov + rz2 + 1.35);
+const sx = cx + rx * scale * persp;
+const sy = cy - ry * scale * persp;
+projected.push({
+sx: sx,
+sy: sy,
+depth: rz2,
+persp: persp,
+pt: pt,
+idx: i,
+alpha: (1 - dissolve * 0.95) * appear
+});
+}
+projected.sort((a, b) => b.depth - a.depth);
+const baseFont = Math.max(9, Math.round(scale * 0.045));
+ctx.font = '600 ' + baseFont + 'px monospace';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+const textShift = Math.floor(totalSec * 3);
+for (let i = 0; i < projected.length; i++) {
+const item = projected[i];
+if (item.alpha <= 0.02) continue;
+const pt = item.pt;
+const depthShade = Math.max(0.42, Math.min(1, 0.78 - item.depth * 0.32));
+if (pt.type === 'star') {
+const pulse = 0.78 + 0.22 * Math.sin(totalSec * 5 + pt.phase);
+ctx.font = Math.round(baseFont * 3.4) + 'px sans-serif';
+ctx.fillStyle = 'rgba(255, 225, 105, ' + Math.min(1, item.alpha * (pulse + 0.15)) + ')';
+ctx.shadowColor = '#ffd84a';
+ctx.shadowBlur = 24;
+ctx.fillText('★', item.sx, item.sy);
+ctx.shadowBlur = 0;
+ctx.font = '600 ' + baseFont + 'px monospace';
+} else if (pt.type === 'ornament' || pt.type === 'light') {
+const twinkle = 0.65 + 0.35 * Math.sin(totalSec * 4.2 + pt.phase);
+const rgb = pt.color[0] + ', ' + pt.color[1] + ', ' + pt.color[2];
+const size = baseFont * item.persp * (pt.type === 'ornament' ? 0.7 : 0.36);
+ctx.fillStyle = 'rgba(' + rgb + ', ' + (item.alpha * twinkle * 0.22) + ')';
+ctx.beginPath();
+ctx.arc(item.sx, item.sy, size * 2.2, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = 'rgba(' + rgb + ', ' + (item.alpha * twinkle) + ')';
+ctx.beginPath();
+ctx.arc(item.sx, item.sy, size, 0, Math.PI * 2);
+ctx.fill();
+} else if (pt.type === 'trunk') {
+const r = Math.round(135 * depthShade);
+const g = Math.round(88 * depthShade);
+const b = Math.round(52 * depthShade);
+ctx.fillStyle = 'rgba(' + r + ', ' + g + ', ' + b + ', ' + item.alpha + ')';
+ctx.fillText('#', item.sx, item.sy);
+} else {
+const ch = STREAM[(item.idx + textShift) % STREAM.length];
+const tipGlow = Math.pow(pt.level, 1.4) * 45;
+const r = Math.round(Math.min(255, (32 + tipGlow) * depthShade));
+const g = Math.round(Math.min(255, (195 + tipGlow * 0.9) * depthShade));
+const b = Math.round(Math.min(255, (125 + tipGlow * 0.7) * depthShade));
+ctx.fillStyle = 'rgba(' + r + ', ' + g + ', ' + b + ', ' + item.alpha + ')';
+ctx.fillText(ch, item.sx, item.sy);
+}
+}
+// Передний слой снежинок
+snowflakes.forEach((s, idx) => {
+if (idx % 2 === 0) return;
+const sy = ((s.y + totalSec * s.speedY) % 1) * height;
+const sx = (s.x + Math.sin(totalSec * s.swayFreq + s.phase) * s.swayAmp) * width;
+ctx.font = Math.round(s.size) + 'px sans-serif';
+ctx.fillStyle = 'rgba(235, 248, 255, ' + s.alpha + ')';
+ctx.fillText(s.glyph, sx, sy);
+});
+requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+  </script>
+</body>
+</html>
